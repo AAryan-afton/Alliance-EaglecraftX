@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EaglecraftX</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;600;700&family=Orbitron:wght@400;700;900&display=swap');
+
+:root {
+  --red:     #cc0000;
+  --red2:    #ff2222;
+  --red3:    #ff6666;
+  --dim:     #660000;
+  --bg:      #080808;
+  --bg2:     #0e0e0e;
+  --border:  #1a1a1a;
+  --text:    #e0e0e0;
+  --muted:   #555;
+  --green:   #00cc66;
+  --mono:    'Share Tech Mono', monospace;
+  --display: 'Orbitron', sans-serif;
+  --body:    'Rajdhani', sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body);
+  overflow-x: hidden;
+  overflow-y: auto;
+  user-select: none;
+}
+
+/* ── canvas background ── */
+#bg-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  opacity: .55;
+}
+
+/* ── scan-line overlay ── */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,.08) 2px,
+    rgba(0,0,0,.08) 4px
+  );
+}
+
+/* ── vignette ── */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center,
+    transparent 40%,
+    rgba(0,0,0,.85) 100%
+  );
+}
+
+/* ── shell ── */
+#shell {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  min-height: 100vh;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 48px 24px 60px;
+  gap: 0;
+}
+
+/* ── header ── */
+header {
+  text-align: center;
+  margin-bottom: 36px;
+  animation: fadeDown .8s cubic-bezier(.16,1,.3,1) both;
+}
+
+.logo-wrap {
+  display: inline-block;
+  position: relative;
+}
+
+.site-logo {
+  display: block;
+  width: 86px;
+  height: auto;
+  margin: 0 auto 12px;
+  filter: drop-shadow(0 0 12px rgba(255,255,255,.25));
+}
+
+h1 {
+  font-family: var(--display);
+  font-size: clamp(20px, 4.4vw, 58px);
+  font-weight: 900;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  background: linear-gradient(135deg, #fff 0%, var(--red3) 50%, var(--red) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+  position: relative;
+}
+
+/* glitch effect on hover */
+h1::before, h1::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  opacity: 0;
+}
+h1:hover::before {
+  animation: glitch1 .3s steps(2) both;
+  clip-path: polygon(0 20%, 100% 20%, 100% 40%, 0 40%);
+  transform: translate(-3px, 0);
+}
+h1:hover::after {
+  animation: glitch2 .3s steps(2) both;
+  clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%);
+  transform: translate(3px, 0);
+  filter: hue-rotate(90deg);
+}
+
+.tagline {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: .25em;
+  text-transform: uppercase;
+  margin-top: 10px;
+}
+
+.tagline span {
+  color: var(--red);
+  animation: blink 1.2s step-end infinite;
+}
+
+.version-badge {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--red);
+  border: 1px solid var(--dim);
+  padding: 2px 10px;
+  border-radius: 2px;
+  margin-top: 14px;
+  letter-spacing: .1em;
+  background: rgba(204,0,0,.07);
+}
+
+/* ── card grid ── */
+.cards {
+  display: flex;
+  gap: 24px;
+  animation: fadeUp .9s .15s cubic-bezier(.16,1,.3,1) both;
+}
+
+.card {
+  position: relative;
+  width: 280px;
+  background: rgba(10,10,10,.92);
+  border: 1px solid #1e1e1e;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform .25s cubic-bezier(.16,1,.3,1),
+              border-color .25s;
+  text-decoration: none;
+  display: block;
+}
+
+.card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--red), transparent);
+  opacity: 0;
+  transition: opacity .25s;
+}
+
+.card:hover {
+  transform: translateY(-6px);
+  border-color: #330000;
+}
+.card:hover::before { opacity: 1; }
+
+.card-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(204,0,0,.12) 0%, transparent 70%);
+  opacity: 0;
+  transition: opacity .3s;
+  pointer-events: none;
+}
+.card:hover .card-glow { opacity: 1; }
+
+.card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 140px;
+  font-size: 64px;
+  position: relative;
+  border-bottom: 1px solid #1a1a1a;
+  background: #0b0b0b;
+  overflow: hidden;
+}
+
+.card-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 60%, rgba(10,10,10,.9) 100%);
+}
+
+.card-icon .icon-gfx {
+  position: relative;
+  z-index: 1;
+  transition: transform .3s cubic-bezier(.16,1,.3,1), filter .3s;
+  filter: drop-shadow(0 0 16px rgba(204,0,0,.4));
+}
+.card:hover .icon-gfx {
+  transform: scale(1.12);
+  filter: drop-shadow(0 0 28px var(--red));
+}
+
+/* hex grid decoration inside card icons */
+.card-icon .hex-bg {
+  position: absolute;
+  inset: 0;
+  opacity: .04;
+  background-image:
+    repeating-linear-gradient(60deg,  #cc0000 0, #cc0000 1px, transparent 0, transparent 50%),
+    repeating-linear-gradient(120deg, #cc0000 0, #cc0000 1px, transparent 0, transparent 50%),
+    repeating-linear-gradient(180deg, #cc0000 0, #cc0000 1px, transparent 0, transparent 50%);
+  background-size: 20px 20px;
+}
+
+.card-body {
+  padding: 22px 22px 24px;
+}
+
+.card-title {
+  font-family: var(--display);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: #fff;
+  margin-bottom: 6px;
+}
+
+.card-sub {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: var(--red);
+  margin-bottom: 12px;
+}
+
+.card-desc {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.55;
+  font-weight: 300;
+}
+
+.card-cta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #1a1a1a;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: #333;
+  transition: color .2s;
+}
+.card:hover .card-cta { color: var(--red3); }
+
+.card-cta .arrow {
+  display: inline-block;
+  transform: translateX(0);
+  transition: transform .2s;
+}
+.card:hover .card-cta .arrow { transform: translateX(5px); }
+
+/* Optional: Allow cards to wrap if screen gets too small for 3 cards */
+.cards { flex-wrap: wrap; justify-content: center; }
+
+.game-library {
+  width: min(100%, 900px);
+  margin-top: 38px;
+}
+
+.library-heading {
+  margin-bottom: 22px;
+  text-align: center;
+}
+
+.library-heading h2 {
+  font-family: var(--display);
+  font-size: 16px;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.library-heading p {
+  margin-top: 7px;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.card--collection .card-sub { color: #88a96b; }
+.card--collection .card-cta { color: #333; }
+.card--collection:hover .card-cta { color: #b6d59a; }
+
+/* ── status bar ── */
+.status-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  height: 28px;
+  background: rgba(8,8,8,.96);
+  border-top: 1px solid #181818;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 24px;
+  z-index: 10;
+  animation: fadeUp .6s .4s both;
+}
+
+.status-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+  color: var(--muted);
+}
+.status-item .dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px var(--green);
+  animation: pulse 2s ease-in-out infinite;
+}
+.status-item .dot.red { background: var(--red); box-shadow: 0 0 6px var(--red); }
+.status-item .dot.dim { background: #333; box-shadow: none; animation: none; }
+
+.status-right {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #2a2a2a;
+  letter-spacing: .1em;
+}
+
+/* ── corner decoration ── */
+.corner {
+  position: fixed;
+  width: 60px; height: 60px;
+  z-index: 3;
+  pointer-events: none;
+}
+.corner--tl { top: 0; left: 0; border-top: 1px solid #cc000033; border-left: 1px solid #cc000033; }
+.corner--tr { top: 0; right: 0; border-top: 1px solid #cc000033; border-right: 1px solid #cc000033; }
+.corner--bl { bottom: 28px; left: 0; border-bottom: 1px solid #cc000033; border-left: 1px solid #cc000033; }
+.corner--br { bottom: 28px; right: 0; border-bottom: 1px solid #cc000033; border-right: 1px solid #cc000033; }
+
+/* ── modal overlay (NEW) ── */
+#modal-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 1; transition: opacity 0.3s;
+}
+#modal-overlay.hidden {
+  opacity: 0; pointer-events: none;
+}
+.modal-box {
+  background: rgba(10,10,10,.95);
+  border: 1px solid var(--red);
+  border-radius: 4px;
+  width: 420px;
+  max-width: calc(100vw - 32px);
+  max-height: 84vh;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 0 25px rgba(204,0,0,.15);
+  transform: translateY(0); transition: transform 0.3s cubic-bezier(.16,1,.3,1);
+  position: relative; overflow: hidden;
+}
+#modal-overlay.hidden .modal-box { transform: translateY(20px); }
+.modal-box::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--red), transparent);
+}
+.modal-header {
+  padding: 16px 20px; border-bottom: 1px solid #1a1a1a;
+  display: flex; justify-content: space-between; align-items: center;
+}
+.modal-header h2 {
+  font-family: var(--display); font-size: 16px; color: #fff;
+  text-transform: uppercase; letter-spacing: .1em; margin: 0;
+}
+.modal-close {
+  background: none; border: none; color: var(--muted);
+  font-size: 28px; line-height: 1; cursor: pointer; transition: color 0.2s;
+}
+.modal-close:hover { color: var(--red); }
+.modal-body { padding: 20px; display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
+.modal-btn {
+  background: #0d0d0d; border: 1px solid #1a1a1a; color: var(--text);
+  padding: 14px 16px; font-family: var(--mono); font-size: 13px;
+  text-transform: uppercase; letter-spacing: .12em; cursor: pointer;
+  transition: all 0.2s; display: flex; justify-content: space-between; align-items: center;
+}
+.modal-btn:hover {
+  border-color: var(--red); background: rgba(204,0,0,.08); color: #fff;
+  transform: translateX(4px);
+}
+.modal-btn.back-btn {
+  border-color: #222; margin-top: 10px; justify-content: center; color: var(--muted);
+}
+.modal-btn.back-btn:hover {
+  border-color: #444; background: #151515; transform: translateX(0); color: #fff;
+}
+.modal-btn.catalog-item { text-decoration: none; }
+
+/* ── animations ── */
+@keyframes fadeDown {
+  from { opacity: 0; transform: translateY(-24px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50%        { opacity: .5; }
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50%        { opacity: 0; }
+}
+@keyframes glitch1 {
+  0%   { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes glitch2 {
+  0%   { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes rotateSlow {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+/* ── responsive ── */
+@media (max-width: 640px) {
+  .cards { flex-direction: column; }
+  .card  { width: 88vw; max-width: 320px; }
+  h1     { font-size: clamp(17px, 5vw, 28px); }
+  #shell { padding: 36px 16px 52px; }
+}
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<div class="corner corner--tl"></div>
+<div class="corner corner--tr"></div>
+<div class="corner corner--bl"></div>
+<div class="corner corner--br"></div>
+
+<div id="shell">
+
+  <header>
+    <div class="logo-wrap">
+      <img class="site-logo" src="./Logo.jpg" alt="Alliance logo">
+      <h1 data-text="Alliance EaglecraftX Stash">EaglecraftX Downloads</h1>
+                                                                                                                      <div class="tagline">EaglerCraft Client &nbsp;·&nbsp; by Alliance &nbsp;<span>_</span></div>
+      <div class="version-badge">v1.4.0</div>
+    </div>
+  </header>
+
+  <section class="game-library" aria-labelledby="library-title">
+    <div class="library-heading">
+      <h2 id="library-title">Game Library</h2>
+      <p>Browse custom clients and historical versions</p>
+    </div>
+    <div class="cards" id="collection-cards"></div>
+  </section>
+
+</div>
+
+<div class="status-bar">
+  <div class="status-item">
+    <div class="dot"></div>
+    <span>API READY</span>
+  </div>
+  <div class="status-item">
+    <div class="dot red"></div>
+    <span>LEGIT MODE OFF</span>
+  </div>
+  <div class="status-item">
+    <div class="dot dim"></div>
+    <span id="status-mods">0 MODS ACTIVE</span>
+  </div>
+  <div class="status-right" id="clock"></div>
+</div>
+
+<div id="modal-overlay" class="hidden">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2 id="modal-title">Select Base Version</h2>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div id="modal-content" class="modal-body">
+      </div>
+  </div>
+</div>
+
+<script src="./game-catalog.js"></script>
+<script>
+const modalOverlay = document.getElementById('modal-overlay');
+
+const modalTitle = document.getElementById('modal-title');
+const modalContent = document.getElementById('modal-content');
+
+const gameCollections = [
+  { id: 'customClients', title: 'Custom Clients', icon: '🧩', description: 'Explore custom clients and alternate Minecraft builds.' },
+  { id: 'classic', title: 'Classic', icon: '🏛️', description: 'Play versions from Minecraft Classic.' },
+  { id: 'preClassic', title: 'Pre-Classic', icon: '🕹️', description: 'Explore early Pre-Classic development builds.' },
+  { id: 'alpha', title: 'Alpha', icon: 'α', description: 'Browse Minecraft Alpha-era versions.' },
+  { id: 'beta', title: 'Beta', icon: 'β', description: 'Browse Minecraft Beta-era versions.' }
+];
+
+function renderCollectionCards() {
+  const container = document.getElementById('collection-cards');
+
+  gameCollections.forEach(collection => {
+    const card = document.createElement('a');
+    card.className = 'card card--collection';
+    card.href = '#';
+    card.addEventListener('click', event => {
+      event.preventDefault();
+      openCatalogModal(collection);
+    });
+
+    const glow = document.createElement('div');
+    glow.className = 'card-glow';
+    const icon = document.createElement('div');
+    icon.className = 'card-icon';
+    const hex = document.createElement('div');
+    hex.className = 'hex-bg';
+    const graphic = document.createElement('span');
+    graphic.className = 'icon-gfx';
+    graphic.textContent = collection.icon;
+    icon.append(hex, graphic);
+
+    const body = document.createElement('div');
+    body.className = 'card-body';
+    const subtitle = document.createElement('div');
+    subtitle.className = 'card-sub';
+    subtitle.textContent = `${GAME_CATALOG[collection.id].length} DOWNLOADS`;
+    const title = document.createElement('div');
+    title.className = 'card-title';
+    title.textContent = collection.title;
+    const description = document.createElement('div');
+    description.className = 'card-desc';
+    description.textContent = collection.description;
+    const cta = document.createElement('div');
+    cta.className = 'card-cta';
+    cta.append('Browse Collection ', Object.assign(document.createElement('span'), {
+      className: 'arrow',
+      textContent: '→'
+    }));
+
+    body.append(subtitle, title, description, cta);
+    card.append(glow, icon, body);
+    container.appendChild(card);
+  });
+}
+
+function openCatalogModal(collection) {
+  modalTitle.textContent = collection.title;
+  modalContent.replaceChildren();
+
+  GAME_CATALOG[collection.id].forEach(game => {
+    const link = document.createElement('a');
+    link.className = 'modal-btn catalog-item';
+    link.href = game.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.title = game.description;
+    link.download = game.filename;
+
+    const name = document.createElement('span');
+    name.textContent = game.title;
+    const download = document.createElement('span');
+    download.textContent = 'DOWNLOAD';
+    download.style.cssText = 'color:var(--muted); font-size:10px;';
+    link.append(name, download);
+    modalContent.appendChild(link);
+  });
+
+  const closeButton = document.createElement('button');
+  closeButton.className = 'modal-btn back-btn';
+  closeButton.textContent = '← Back to Library';
+  closeButton.addEventListener('click', closeModal);
+  modalContent.appendChild(closeButton);
+  modalOverlay.classList.remove('hidden');
+}
+
+renderCollectionCards();
+
+function closeModal() {
+  modalOverlay.classList.add('hidden');
+}
+
+// Close modal if clicking outside the box
+modalOverlay.addEventListener('click', function(e) {
+  if (e.target === modalOverlay) closeModal();
+});
+
+/* ── animated particle / grid background ── */
+(function() {
+  var canvas = document.getElementById('bg-canvas');
+  var ctx    = canvas.getContext('2d');
+  var W, H, particles = [], lines = [];
+  var mouse = { x: -9999, y: -9999 };
+
+  function resize() {
+    W = canvas.width  = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  window.addEventListener('mousemove', function(e) {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+  });
+
+  /* particles */
+  var COUNT = 55;
+  for (var i = 0; i < COUNT; i++) {
+    particles.push({
+      x:   Math.random() * 1920,
+      y:   Math.random() * 1080,
+      vx:  (Math.random() - .5) * .35,
+      vy:  (Math.random() - .5) * .35,
+      r:   Math.random() * 1.5 + .5,
+      alpha: Math.random() * .5 + .15
+    });
+  }
+
+  /* grid lines (static) */
+  var GRID = 80;
+  for (var gx = 0; gx < 2000; gx += GRID) {
+    lines.push({ x1: gx, y1: 0, x2: gx, y2: 2000, horiz: false });
+  }
+  for (var gy = 0; gy < 2000; gy += GRID) {
+    lines.push({ x1: 0, y1: gy, x2: 2000, y2: gy, horiz: true });
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    /* draw grid */
+    ctx.strokeStyle = 'rgba(100,0,0,0.07)';
+    ctx.lineWidth   = 1;
+    lines.forEach(function(l) {
+      ctx.beginPath();
+      ctx.moveTo(l.x1, l.y1);
+      ctx.lineTo(l.x2, l.y2);
+      ctx.stroke();
+    });
+
+    /* draw connection lines between close particles */
+    for (var a = 0; a < particles.length; a++) {
+      for (var b = a + 1; b < particles.length; b++) {
+        var pa = particles[a], pb = particles[b];
+        var dx = pa.x - pb.x, dy = pa.y - pb.y;
+        var dist = Math.sqrt(dx*dx + dy*dy);
+        if (dist < 130) {
+          var alpha = (1 - dist / 130) * .18;
+          ctx.strokeStyle = 'rgba(204,0,0,' + alpha + ')';
+          ctx.lineWidth = .8;
+          ctx.beginPath();
+          ctx.moveTo(pa.x, pa.y);
+          ctx.lineTo(pb.x, pb.y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    /* mouse repulsion + draw particles */
+    particles.forEach(function(p) {
+      var dx = p.x - mouse.x, dy = p.y - mouse.y;
+      var d  = Math.sqrt(dx*dx + dy*dy);
+      if (d < 120) {
+        var force = (120 - d) / 120 * .6;
+        p.vx += (dx / d) * force;
+        p.vy += (dy / d) * force;
+      }
+
+      p.vx *= .98; p.vy *= .98; /* friction */
+      p.x += p.vx; p.y += p.vy;
+
+      if (p.x < 0) p.x = W; if (p.x > W) p.x = 0;
+      if (p.y < 0) p.y = H; if (p.y > H) p.y = 0;
+
+      var glow = d < 160 ? (1 - d / 160) * .6 : 0;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r + glow, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(204,0,0,' + (p.alpha + glow * .3) + ')';
+      ctx.fill();
+    });
+
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+/* ── clock ── */
+function updateClock() {
+  var now = new Date();
+  var h = String(now.getHours()).padStart(2,'0');
+  var m = String(now.getMinutes()).padStart(2,'0');
+  var s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('clock').textContent = h + ':' + m + ':' + s;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ── keyboard shortcuts ── */
+document.addEventListener('keydown', function(e) {
+  // Prevent hotkeys from firing if modal is open
+  if (!modalOverlay.classList.contains('hidden')) {
+    if (e.key === 'Escape') closeModal();
+    return;
+  }
+});
+</script>
+</body>
+</html>
